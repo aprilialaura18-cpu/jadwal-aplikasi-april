@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>April's Daily Planner</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --soft-pink: #fce4ec;
+            --medium-pink: #f8bbd0;
+            --dark-pink: #f06292;
+            --accent-pink: #ec407a;
+            --text-color: #880e4f;
+        }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, var(--soft-pink), var(--medium-pink));
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0;
+            padding: 20px;
+            color: var(--text-color);
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 5px;
+            color: var(--dark-pink);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 0.9rem;
+            margin-bottom: 25px;
+            opacity: 0.8;
+            font-weight: 300;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid var(--medium-pink);
+            border-radius: 12px;
+            outline: none;
+            transition: 0.3s;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        input[type="text"]:focus {
+            border-color: var(--dark-pink);
+            background: #fff;
+        }
+
+        button#add-btn {
+            background-color: var(--dark-pink);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: 0.3s;
+        }
+
+        button#add-btn:hover {
+            background-color: var(--accent-pink);
+            transform: translateY(-2px);
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            background: white;
+            margin-bottom: 10px;
+            padding: 12px 15px;
+            border-radius: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: fadeIn 0.5s ease;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .task-text {
+            cursor: pointer;
+            flex: 1;
+        }
+
+        .completed .task-text {
+            text-decoration: line-through;
+            opacity: 0.5;
+        }
+
+        .delete-btn {
+            background: #ffcdd2;
+            color: #c62828;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            margin-left: 10px;
+        }
+
+        .delete-btn:hover {
+            background: #ef9a9a;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        footer {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>April's Journal</h1>
+        <p class="subtitle">Wujudkan mimpimu satu langkah setiap hari ✨</p>
+
+        <div class="input-group">
+            <input type="text" id="todo-input" placeholder="Tambah jadwal atau hobi baru...">
+            <button id="add-btn">Tambah</button>
+        </div>
+
+        <ul id="todo-list">
+            </ul>
+
+        <footer>Created with ♡ for April</footer>
+    </div>
+
+    <script>
+        const input = document.getElementById('todo-input');
+        const addBtn = document.getElementById('add-btn');
+        const todoList = document.getElementById('todo-list');
+
+        // Load data dari Local Storage saat aplikasi dibuka
+        document.addEventListener('DOMContentLoaded', getTodos);
+
+        addBtn.addEventListener('click', addTodo);
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addTodo();
+        });
+
+        function addTodo() {
+            if (input.value === '') return;
+
+            const todoText = input.value;
+            createTodoElement(todoText, false);
+            saveLocalTodo(todoText, false);
+            input.value = '';
+        }
+
+        function createTodoElement(text, isCompleted) {
+            const li = document.createElement('li');
+            if (isCompleted) li.classList.add('completed');
+
+            li.innerHTML = `
+                <span class="task-text">${text}</span>
+                <button class="delete-btn">Hapus</button>
+            `;
+
+            // Fitur Coret Selesai
+            li.querySelector('.task-text').addEventListener('click', () => {
+                li.classList.toggle('completed');
+                updateLocalStatus(text);
+            });
+
+            // Fitur Hapus
+            li.querySelector('.delete-btn').addEventListener('click', () => {
+                li.remove();
+                removeLocalTodo(text);
+            });
+
+            todoList.appendChild(li);
+        }
+
+        // --- FUNGSI LOCAL STORAGE ---
+        function saveLocalTodo(todo, completed) {
+            let todos = localStorage.getItem('todos') ? JSON.parse(localStorage.getItem('todos')) : [];
+            todos.push({ text: todo, completed: completed });
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+
+        function getTodos() {
+            let todos = localStorage.getItem('todos') ? JSON.parse(localStorage.getItem('todos')) : [];
+            todos.forEach(todo => {
+                createTodoElement(todo.text, todo.completed);
+            });
+        }
+
+        function removeLocalTodo(todoText) {
+            let todos = JSON.parse(localStorage.getItem('todos'));
+            const filteredTodos = todos.filter(t => t.text !== todoText);
+            localStorage.setItem('todos', JSON.stringify(filteredTodos));
+        }
+
+        function updateLocalStatus(todoText) {
+            let todos = JSON.parse(localStorage.getItem('todos'));
+            todos.forEach(t => {
+                if(t.text === todoText) t.completed = !t.completed;
+            });
+            localStorage.setItem('todos', JSON.stringify(todos));
+        }
+    </script>
+</body>
+</html>
